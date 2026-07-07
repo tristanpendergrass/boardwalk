@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rotation Builder — POC</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="game">
+
+    <!-- Combat stats -->
+    <div id="stats">
+      <div class="stat">Time: <span id="stat-time">0.0</span>s</div>
+      <div class="stat">Damage: <span id="stat-damage">0</span></div>
+      <div class="stat">DPS: <span id="stat-dps">0</span></div>
+      <button id="reset-btn">Reset</button>
+    </div>
+
+    <!-- Enemy -->
+    <div id="enemy-area">
+      <div id="enemy">
+        <div id="enemy-figure"></div>
+        <div id="enemy-health-bar">
+          <div id="enemy-health-fill"></div>
+          <div id="enemy-health-text">100 / 100</div>
+        </div>
+        <div id="enemy-label">Target Dummy</div>
+      </div>
+    </div>
+
+    <!-- Player -->
+    <div id="player-area">
+      <div id="player-figure"></div>
+      <div id="player-label">Player</div>
+    </div>
+
+    <!-- Hotbar -->
+    <div id="hotbar"></div>
+
+    <div id="hint">Press <b>J</b> &nbsp; <b>K</b> &nbsp; <b>L</b> &nbsp; <b>;</b> to use abilities</div>
+  </div>
+
+  <script src="game.js"></script>
+  <script src="dev.js"></script>
+</body>
+</html>

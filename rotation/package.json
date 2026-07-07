@@ -1,0 +1,10 @@
+{
+  "name": "rotation",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Rotation builder POC — MMO-style combat rotation game",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "npx -y serve -l 8123 ."
+  }
+}
