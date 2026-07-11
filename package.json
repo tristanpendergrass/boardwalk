@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "preview": "serve dist",
+    "preview": "serve dist -c ../serve.json",
     "deploy:draft": "netlify deploy",
     "deploy": "netlify deploy --prod"
   },

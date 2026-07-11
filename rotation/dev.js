@@ -9,7 +9,7 @@ const DEV_MODE = new URLSearchParams(location.search).has('dev');
 function nextReadyDelta() {
   let min = Infinity;
   for (const ab of state.abilities) {
-    const r = Math.max(state.gcdRemaining, ab.cdRemaining);
+    const r = timeUntilUsable(ab);
     if (r > 0 && r < min) min = r;
   }
   return min === Infinity ? 0 : min;
@@ -21,15 +21,19 @@ function devSnapshot() {
     simTime: Math.round(simTime),
     paused,
     gcd: Math.round(state.gcdRemaining),
-    enemyHp: Math.round(state.enemyHp),
+    enemies: state.enemies.map(e => ({ hp: Math.round(e.hp), dead: e.dead })),
+    target: state.targetIndex,
     totalDamage: state.totalDamage,
-    dead: state.dead,
+    over: state.over,
     buffer: state.buffer ? state.buffer.ability.key : null,
     abilities: state.abilities.map(a => ({
       key: a.key,
       cd: Math.round(a.cdRemaining),
-      // Effective cooldown = whichever of GCD / internal CD has more time left.
-      effective: Math.round(Math.max(state.gcdRemaining, a.cdRemaining)),
+      charges: a.charges,
+      maxCharges: a.maxCharges,
+      // Effective cooldown = time until actually usable (GCD vs. recharge,
+      // where the recharge only blocks once the charges run out).
+      effective: Math.round(timeUntilUsable(a)),
       // UNSAFE = the blue zone of the sweep is still visible: more than one GCD's
       // worth of internal cooldown left (mirrors the zone geometry in game.js render).
       unsafe: a.cdRemaining > GCD_DURATION,
@@ -40,6 +44,11 @@ function devSnapshot() {
 window.DEV = {
   // Fire an ability by key (respects GCD / internal CD / buffering, same as a keypress).
   press(key) { useAbility(key); render(); return devSnapshot(); },
+  // Target an enemy by index (same as clicking it — dead enemies can't be targeted).
+  target(i) { if (!state.enemies[i].dead) setTarget(i); render(); return devSnapshot(); },
+  untarget() { setTarget(null); render(); return devSnapshot(); },
+  // Tab-cycle to the next living enemy.
+  cycle() { cycleTarget(); render(); return devSnapshot(); },
   // Step the simulated clock forward by `ms`.
   advance(ms) { advance(ms); render(); return devSnapshot(); },
   // Advance exactly to the moment the next on-cooldown ability becomes usable.
@@ -109,9 +118,10 @@ function updateDevPanel() {
   const s = devSnapshot();
   const lines = [
     `simTime ${s.simTime}ms    ${s.paused ? '[STEP]' : '[LIVE]'}`,
-    `gcd ${s.gcd}   hp ${s.enemyHp}   dmg ${s.totalDamage}${s.dead ? '   DEAD' : ''}`,
+    `gcd ${s.gcd}   dmg ${s.totalDamage}${s.over ? '   OVER' : ''}`,
+    `hp ${s.enemies.map(e => e.dead ? 'X' : e.hp).join('/')}   tgt ${s.target ?? '—'}`,
     `buffer: ${s.buffer ?? '—'}`,
-    ...s.abilities.map(a => `  ${a.key.toUpperCase()}   cd ${String(a.cd).padStart(5)}   eff ${String(a.effective).padStart(5)}`),
+    ...s.abilities.map(a => `  ${a.key.toUpperCase()}   cd ${String(a.cd).padStart(5)}   eff ${String(a.effective).padStart(5)}${a.maxCharges > 1 ? `   ch ${a.charges}/${a.maxCharges}` : ''}`),
   ];
   devPanelRefs.readout.textContent = lines.join('\n');
 }

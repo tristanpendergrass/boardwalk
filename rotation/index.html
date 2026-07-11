@@ -17,28 +17,19 @@
       <button id="reset-btn">Reset</button>
     </div>
 
-    <!-- Enemy -->
-    <div id="enemy-area">
-      <div id="enemy">
-        <div id="enemy-figure"></div>
-        <div id="enemy-health-bar">
-          <div id="enemy-health-fill"></div>
-          <div id="enemy-health-text">100 / 100</div>
-        </div>
-        <div id="enemy-label">Target Dummy</div>
+    <!-- Battlefield: player on the left, enemy row on the right -->
+    <div id="battlefield">
+      <div id="player">
+        <div id="player-figure"></div>
+        <div id="player-label">Player</div>
       </div>
-    </div>
-
-    <!-- Player -->
-    <div id="player-area">
-      <div id="player-figure"></div>
-      <div id="player-label">Player</div>
+      <div id="enemies"></div>
     </div>
 
     <!-- Hotbar -->
     <div id="hotbar"></div>
 
-    <div id="hint">Press <b>J</b> &nbsp; <b>K</b> &nbsp; <b>L</b> &nbsp; <b>;</b> to use abilities</div>
+    <div id="buff-display"></div>
   </div>
 
   <script src="game.js"></script>

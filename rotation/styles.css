@@ -15,7 +15,7 @@ body {
 }
 
 #game {
-  width: 640px;
+  width: 720px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -42,28 +42,44 @@ body {
 }
 #reset-btn:hover { background: #3f4550; }
 
-/* ---- Enemy ---- */
-#enemy-area {
-  height: 180px;
+/* ---- Battlefield: player left, enemy row right ---- */
+#battlefield {
+  width: 100%;
+  min-height: 200px;
   display: flex;
   align-items: flex-end;
-  justify-content: center;
+  justify-content: space-between;
+  padding: 0 12px;
 }
-#enemy {
+
+/* ---- Enemies ---- */
+#enemies {
+  display: flex;
+  gap: 22px;
+  align-items: flex-end;
+}
+.enemy {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8px;
+  cursor: pointer;
 }
-#enemy-figure {
-  width: 90px;
-  height: 120px;
+.enemy .enemy-figure {
+  width: 70px;
+  height: 100px;
   background: #b5453c;
   border: 3px solid #7a2c26;
   border-radius: 10px;
 }
-#enemy.hit #enemy-figure { animation: shake 0.18s ease; }
-#enemy.dead #enemy-figure { background: #555; border-color: #333; opacity: 0.4; }
+/* Targeted: yellow glow on the figure (same accent as buffered abilities) */
+.enemy.targeted .enemy-figure {
+  border-color: #ffd166;
+  box-shadow: 0 0 0 2px #ffd166, 0 0 14px #ffd166;
+}
+.enemy.hit .enemy-figure { animation: shake 0.18s ease; }
+.enemy.dead { cursor: default; }
+.enemy.dead .enemy-figure { background: #555; border-color: #333; opacity: 0.4; }
 
 @keyframes shake {
   0%   { transform: translate(0, 0); }
@@ -73,36 +89,37 @@ body {
   100% { transform: translate(0, 0); }
 }
 
-#enemy-health-bar {
+.enemy .enemy-health-bar {
   position: relative;
-  width: 160px;
-  height: 20px;
+  width: 110px;
+  height: 18px;
   background: #3a2020;
   border: 2px solid #000;
   border-radius: 4px;
   overflow: hidden;
 }
-#enemy-health-fill {
+.enemy .enemy-health-fill {
   height: 100%;
   width: 100%;
   background: linear-gradient(#5fc55f, #3a9a3a);
   transition: width 0.12s linear;
 }
-#enemy-health-text {
+.enemy .enemy-health-text {
   position: absolute;
   inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: bold;
   text-shadow: 0 1px 2px #000;
   font-variant-numeric: tabular-nums;
 }
-#enemy-label { font-size: 12px; color: #999; }
+.enemy .enemy-label { font-size: 12px; color: #999; }
+.enemy.targeted .enemy-label { color: #ffd166; }
 
 /* ---- Player ---- */
-#player-area {
+#player {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -117,8 +134,13 @@ body {
 }
 #player-label { font-size: 12px; color: #999; }
 
-/* ---- Hotbar ---- */
+/* ---- Hotbar: a column of rows ---- */
 #hotbar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.hotbar-row {
   display: flex;
   gap: 10px;
 }
@@ -139,6 +161,14 @@ body {
 .ability:hover { border-color: #6a727f; }
 .ability.ready:active { transform: scale(0.96); }
 
+/* Empty slot: same footprint as a button, but visibly vacant and inert. */
+.ability.empty {
+  background: none;
+  border: 2px dashed #33383f;
+  cursor: default;
+  pointer-events: none;
+}
+
 .ability .key {
   position: absolute;
   top: 4px;
@@ -147,25 +177,51 @@ body {
   font-weight: bold;
   color: #ffd166;
 }
-.ability .name { font-size: 13px; font-weight: bold; }
+/* Charge pips: one dot per charge slot of a multi-charge ability, centered along
+   the button's bottom edge — filled while the charge is in stock, hollow while it
+   recharges. Empty (and invisible) on plain single-charge abilities. */
+.ability .charges {
+  position: absolute;
+  bottom: 5px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  pointer-events: none;
+}
+.ability .charges .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1px solid #7fd0ff;
+}
+.ability .charges .dot.filled { background: #7fd0ff; }
+.ability .name { font-size: 12px; font-weight: bold; text-align: center; line-height: 1.1; }
 .ability .dmg { font-size: 11px; color: #ff9d7a; margin-top: 2px; }
 
-/* Cooldown overlay: a radial "clock swipe". The shaded pie sector starts covering
-   the whole icon and sweeps away clockwise from 12 o'clock as the cooldown elapses.
-   --cd-angle (the revealed sweep edge) is set each frame in JS: it tracks the
-   ability's internal cooldown while that outlasts the active GCD, otherwise the GCD. */
+/* Cooldown overlays: radial "clock swipes". Each shaded pie sector starts covering
+   the whole icon and sweeps away clockwise from 12 o'clock as its cooldown elapses.
+   Two stacked layers per button — .cd-gcd tracks the global cooldown, .cd-internal
+   the ability's internal/recharge cooldown (--cd-angle set each frame in JS); each
+   renders whenever its cooldown is ticking. Both are semi-transparent so where
+   both cover the shade stacks darker: one layer reads 0.34, both compound ~0.56. */
 .ability .cd-overlay {
   position: absolute;
   inset: 0;
-  --cd-shade: rgba(0, 0, 0, 0.66);
+  --cd-shade: rgba(0, 0, 0, 0.34);
+  --cd-edge: rgba(255, 255, 255, 0.8);
+  /* The sweep's leading edge is a thin white radius line: a ~2deg band on the
+     shaded side of the boundary (about 1.5px at the button's rim). Living past
+     the boundary angle means it slides off the 360deg end (and out of existence)
+     exactly when the cooldown completes — no special-casing needed. */
   background: conic-gradient(
     transparent 0deg var(--cd-angle, 360deg),
-    var(--cd-shade) var(--cd-angle, 360deg) 360deg
+    var(--cd-edge) var(--cd-angle, 360deg) calc(var(--cd-angle, 360deg) + 2deg),
+    var(--cd-shade) calc(var(--cd-angle, 360deg) + 2deg) 360deg
   );
   pointer-events: none;
 }
-/* Dimmed when unusable (GCD active or internal CD) */
-.ability.disabled { filter: brightness(0.6); }
 
 /* Countdown label: remaining seconds of the internal cooldown, centered over the
    button. Last in the DOM so it paints above the sweep; empty while ready or on a
@@ -204,8 +260,7 @@ body {
   to   { box-shadow: 0 0 0 2px #ffd166, 0 0 16px #ffd166; }
 }
 
-#hint { font-size: 12px; color: #777; margin-top: 4px; }
-#hint b { color: #ffd166; }
+#buff-display { font-size: 14px; color: #ffd166; margin-top: 4px; min-height: 18px; }
 
 /* ---- Dev harness panel (only rendered with ?dev) ---- */
 #dev-panel {
