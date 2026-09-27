@@ -23,6 +23,9 @@ const CACHE_FILE = path.join(ROOT, ".buildcache.json");
 const FORCE = process.argv.includes("--force");
 const SKIP_DIRS = new Set(["dist", "scripts", "node_modules"]);
 
+// Games hosted elsewhere: not built here, just linked from the landing page.
+const EXTERNAL_LINKS = [{ displayName: "Crossword", url: "https://crossword.lamdera.app/" }];
+
 function findGames() {
   const games = [];
   for (const entry of fs.readdirSync(ROOT, { withFileTypes: true })) {
@@ -96,12 +99,13 @@ function buildGame(game) {
 
 function generateIndex(deployedNames, games) {
   const byName = new Map(games.map((g) => [g.name, g]));
-  const items = deployedNames
-    .map((name) => {
-      const display = byName.get(name)?.pkg.displayName ?? name;
-      return `    <li><a href="/${name}/">${display}</a></li>`;
-    })
-    .join("\n");
+  const links = deployedNames.map((name) => ({
+    displayName: byName.get(name)?.pkg.displayName ?? name,
+    url: `/${name}/`,
+  }));
+  links.push(...EXTERNAL_LINKS);
+  links.sort((a, b) => a.displayName.localeCompare(b.displayName));
+  const items = links.map(({ displayName, url }) => `    <li><a href="${url}">${displayName}</a></li>`).join("\n");
   fs.writeFileSync(
     path.join(DIST, "index.html"),
     `<!doctype html>
