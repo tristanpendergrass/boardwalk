@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lucas Game</title>
+  <style>
+    svg { width: 100%; max-width: 520px; display: block; }
+    .fighter { transition: transform 0.25s ease-in-out; }
+    .hurt { animation: shake 0.3s; }
+    @keyframes shake {
+      0%, 100% { translate: 0 0; }
+      25% { translate: -6px 0; }
+      75% { translate: 6px 0; }
+    }
+    .float { animation: floatUp 0.9s forwards; font: bold 18px sans-serif; }
+    @keyframes floatUp {
+      from { opacity: 1; translate: 0 0; }
+      to { opacity: 0; translate: 0 -30px; }
+    }
+    #moves button { margin: 4px 4px 4px 0; padding: 8px 12px; font-size: 16px; }
+    #log { max-width: 520px; }
+  </style>
+</head>
+<body>
+  <h1>Ninja vs. Swordsman</h1>
+
+  <svg viewBox="0 0 400 300" id="arena">
+    <rect x="2" y="2" width="396" height="296" fill="none" stroke="black" stroke-width="3"/>
+
+    <!-- Enemy HP (top-left, opposite the swordsman) -->
+    <text x="14" y="24" font-family="sans-serif" font-size="14">Swordsman</text>
+    <rect x="14" y="30" width="150" height="10" fill="none" stroke="black"/>
+    <rect x="14" y="30" width="150" height="10" fill="crimson" id="enemyBar"/>
+    <text x="170" y="40" font-family="sans-serif" font-size="12" id="enemyHpText"></text>
+
+    <!-- Player HP (bottom-right, opposite the ninja) -->
+    <text x="236" y="250" font-family="sans-serif" font-size="14">Ninja (you)</text>
+    <rect x="236" y="256" width="150" height="10" fill="none" stroke="black"/>
+    <rect x="236" y="256" width="150" height="10" fill="seagreen" id="playerBar"/>
+    <text x="236" y="284" font-family="sans-serif" font-size="12" id="playerHpText"></text>
+
+    <!-- Swordsman with top hat (top-right) -->
+    <g class="fighter" id="enemy">
+      <g id="enemyBody" stroke="black" stroke-width="3" fill="none" stroke-linecap="round">
+        <rect x="318" y="38" width="24" height="18" fill="black"/>
+        <line x1="310" y1="56" x2="350" y2="56"/>
+        <circle cx="330" cy="70" r="13"/>
+        <line x1="330" y1="83" x2="330" y2="120"/>
+        <line x1="312" y1="98" x2="348" y2="98"/>
+        <line x1="330" y1="120" x2="318" y2="145"/>
+        <line x1="330" y1="120" x2="342" y2="145"/>
+        <!-- sword -->
+        <line x1="312" y1="98" x2="296" y2="70" stroke-width="2"/>
+        <line x1="306" y1="92" x2="318" y2="86" stroke-width="2"/>
+      </g>
+    </g>
+
+    <!-- Ninja (bottom-left) -->
+    <g class="fighter" id="player">
+      <g id="playerBody" stroke="black" stroke-width="3" fill="none" stroke-linecap="round">
+        <circle cx="70" cy="168" r="13"/>
+        <line x1="57" y1="166" x2="83" y2="166" stroke="crimson"/>
+        <line x1="57" y1="166" x2="48" y2="160" stroke="crimson" stroke-width="2"/>
+        <line x1="70" y1="181" x2="70" y2="218"/>
+        <line x1="52" y1="196" x2="88" y2="196"/>
+        <line x1="70" y1="218" x2="58" y2="243"/>
+        <line x1="70" y1="218" x2="82" y2="243"/>
+      </g>
+    </g>
+
+    <g id="fx"></g>
+  </svg>
+
+  <p id="status"></p>
+  <div id="moves"></div>
+  <ol id="log" reversed></ol>
+
+  <script>
+    const NS = "http://www.w3.org/2000/svg";
+    const $ = (id) => document.getElementById(id);
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const rand = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
+    const chance = (p) => Math.random() < p;
+
+    const PLAYER_POS = { x: 70, y: 200 };
+    const ENEMY_POS = { x: 330, y: 100 };
+
+    let state;
+
+    const playerMoves = [
+      {
+        name: "Shuriken",
+        desc: "12–16 dmg, almost never misses",
+        run: async () => {
+          await projectile(PLAYER_POS, ENEMY_POS);
+          await attack("enemy", "Ninja throws a shuriken", 0.95, 12, 16);
+        },
+      },
+      {
+        name: "Shadow Strike",
+        desc: "25–32 dmg, 60% hit",
+        run: async () => {
+          await lunge("player", ENEMY_POS);
+          await attack("enemy", "Ninja uses Shadow Strike", 0.6, 25, 32);
+        },
+      },
+      {
+        name: "Smoke Bomb",
+        desc: "Swordsman's next attack likely misses",
+        run: async () => {
+          state.smoke = true;
+          puff(PLAYER_POS);
+          log("Ninja throws a smoke bomb! The air goes cloudy.");
+          await sleep(500);
+        },
+      },
+      {
+        name: "Meditate",
+        desc: "Heal 15–22",
+        run: async () => {
+          heal("player", "Ninja meditates", 15, 22);
+          await sleep(500);
+        },
+      },
+    ];
+
+    async function enemyTurn() {
+      const e = state.enemy;
+      let options = ["slash", "slash", "heavy", "parry"];
+      if (e.hp < 50) options.push("tiphat", "tiphat");
+      const pick = options[rand(0, options.length - 1)];
+
+      if (pick === "parry") {
+        state.parry = true;
+        log("Swordsman raises his sword into a parry stance.");
+        await sleep(500);
+        return;
+      }
+      if (pick === "tiphat") {
+        heal("enemy", "Swordsman tips his hat with confidence", 12, 18);
+        await sleep(500);
+        return;
+      }
+
+      const [label, acc, lo, hi] =
+        pick === "slash"
+          ? ["Swordsman slashes", 0.9, 14, 18]
+          : ["Swordsman swings with all his might", 0.65, 26, 34];
+      const finalAcc = state.smoke ? acc * 0.3 : acc;
+      if (state.smoke) state.smoke = false;
+      await lunge("enemy", PLAYER_POS);
+      await attack("player", label, finalAcc, lo, hi);
+    }
+
+    async function attack(target, label, acc, lo, hi) {
+      // Parry: Swordsman blocks the ninja's next attack and counters.
+      if (target === "enemy" && state.parry) {
+        state.parry = false;
+        log(`${label}... but the Swordsman parries and counters!`);
+        floatText(ENEMY_POS, "PARRY", "black");
+        await sleep(300);
+        damage("player", 10);
+        return;
+      }
+      if (!chance(acc)) {
+        log(`${label}... and misses!`);
+        floatText(target === "enemy" ? ENEMY_POS : PLAYER_POS, "miss", "gray");
+        return;
+      }
+      const dmg = rand(lo, hi);
+      log(`${label} for ${dmg} damage!`);
+      damage(target, dmg);
+    }
+
+    function damage(target, amt) {
+      const f = state[target];
+      f.hp = Math.max(0, f.hp - amt);
+      const el = $(target + "Body");
+      el.classList.remove("hurt");
+      void el.getBBox();
+      el.classList.add("hurt");
+      floatText(target === "enemy" ? ENEMY_POS : PLAYER_POS, `-${amt}`, "crimson");
+      render();
+    }
+
+    function heal(target, label, lo, hi) {
+      const f = state[target];
+      const amt = Math.min(rand(lo, hi), f.max - f.hp);
+      f.hp += amt;
+      log(`${label} and recovers ${amt} HP.`);
+      floatText(target === "enemy" ? ENEMY_POS : PLAYER_POS, `+${amt}`, "seagreen");
+      render();
+    }
+
+    // --- Animations ---
+    async function lunge(who, toward) {
+      const from = who === "player" ? PLAYER_POS : ENEMY_POS;
+      const dx = (toward.x - from.x) * 0.6;
+      const dy = (toward.y - from.y) * 0.6;
+      const g = $(who);
+      g.style.transform = `translate(${dx}px, ${dy}px)`;
+      await sleep(260);
+      g.style.transform = "";
+      await sleep(200);
+    }
+
+    async function projectile(from, to) {
+      const star = document.createElementNS(NS, "text");
+      star.textContent = "✦";
+      star.setAttribute("font-size", "20");
+      star.setAttribute("x", from.x);
+      star.setAttribute("y", from.y);
+      $("fx").appendChild(star);
+      const steps = 20;
+      for (let i = 1; i <= steps; i++) {
+        star.setAttribute("x", from.x + ((to.x - from.x) * i) / steps);
+        star.setAttribute("y", from.y + ((to.y - from.y) * i) / steps);
+        await sleep(15);
+      }
+      star.remove();
+    }
+
+    function puff(at) {
+      for (let i = 0; i < 6; i++) {
+        const c = document.createElementNS(NS, "circle");
+        c.setAttribute("cx", at.x + rand(-25, 25));
+        c.setAttribute("cy", at.y + rand(-30, 30));
+        c.setAttribute("r", rand(10, 18));
+        c.setAttribute("fill", "gray");
+        c.setAttribute("opacity", "0.5");
+        c.classList.add("float");
+        $("fx").appendChild(c);
+        setTimeout(() => c.remove(), 900);
+      }
+    }
+
+    function floatText(at, text, color) {
+      const t = document.createElementNS(NS, "text");
+      t.textContent = text;
+      t.setAttribute("x", at.x - 15);
+      t.setAttribute("y", at.y - 50);
+      t.setAttribute("fill", color);
+      t.classList.add("float");
+      $("fx").appendChild(t);
+      setTimeout(() => t.remove(), 900);
+    }
+
+    // --- UI ---
+    function log(msg) {
+      const li = document.createElement("li");
+      li.textContent = msg;
+      $("log").prepend(li);
+    }
+
+    function render() {
+      for (const who of ["player", "enemy"]) {
+        const f = state[who];
+        $(who + "Bar").setAttribute("width", (150 * f.hp) / f.max);
+        $(who + "HpText").textContent = `${f.hp}/${f.max}`;
+      }
+    }
+
+    function showMoves() {
+      const box = $("moves");
+      box.innerHTML = "";
+      for (const m of playerMoves) {
+        const b = document.createElement("button");
+        b.innerHTML = `<b>${m.name}</b><br><small>${m.desc}</small>`;
+        b.onclick = () => takeTurn(m);
+        box.appendChild(b);
+      }
+    }
+
+    function setButtons(enabled) {
+      for (const b of $("moves").querySelectorAll("button")) b.disabled = !enabled;
+    }
+
+    async function takeTurn(move) {
+      setButtons(false);
+      $("status").textContent = "";
+      await move.run();
+      if (await checkEnd()) return;
+      await sleep(500);
+      $("status").textContent = "Swordsman's turn...";
+      await sleep(400);
+      await enemyTurn();
+      if (await checkEnd()) return;
+      $("status").textContent = "Your turn — choose a move.";
+      setButtons(true);
+    }
+
+    async function checkEnd() {
+      if (state.enemy.hp > 0 && state.player.hp > 0) return false;
+      const won = state.enemy.hp <= 0;
+      $("status").textContent = won ? "You win! The Swordsman is defeated." : "You lose! The Swordsman wins.";
+      $(won ? "enemy" : "player").style.transform = "rotate(90deg)";
+      $(won ? "enemy" : "player").style.transformOrigin = "center";
+      $(won ? "enemy" : "player").style.transformBox = "fill-box";
+      const box = $("moves");
+      box.innerHTML = "";
+      const again = document.createElement("button");
+      again.textContent = "Play again";
+      again.onclick = start;
+      box.appendChild(again);
+      return true;
+    }
+
+    function start() {
+      state = {
+        player: { hp: 100, max: 100 },
+        enemy: { hp: 100, max: 100 },
+        smoke: false,
+        parry: false,
+      };
+      for (const id of ["player", "enemy"]) $(id).style.transform = "";
+      $("log").innerHTML = "";
+      log("A Swordsman in a top hat challenges you!");
+      render();
+      showMoves();
+      $("status").textContent = "Your turn — choose a move.";
+    }
+
+    start();
+  </script>
+</body>
+</html>

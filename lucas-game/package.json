@@ -1,0 +1,9 @@
+{
+  "name": "lucas-game",
+  "version": "0.1.0",
+  "private": true,
+  "displayName": "Lucas Game",
+  "scripts": {
+    "build": "node build.mjs"
+  }
+}
