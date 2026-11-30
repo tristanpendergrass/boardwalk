@@ -21,11 +21,34 @@ function devSnapshot() {
     simTime: Math.round(simTime),
     paused,
     gcd: Math.round(state.gcdRemaining),
-    enemies: state.enemies.map(e => ({ hp: Math.round(e.hp), dead: e.dead })),
+    fight: fightIndex + 1,
+    enemies: state.enemies.map(e => ({
+      name: e.name,
+      hp: Math.round(e.hp),
+      dead: e.dead,
+      // ms left on a Group Heal channel / stun (null when not channeling / not stunned).
+      channelLeft: e.channel ? Math.round(e.channel.endsAt - simTime) : null,
+      stunLeft: !e.dead && e.stunnedUntil > simTime ? Math.round(e.stunnedUntil - simTime) : null,
+    })),
     target: state.targetIndex,
     totalDamage: state.totalDamage,
     over: state.over,
     buffer: state.buffer ? state.buffer.ability.key : null,
+    // Available Counterattack: its level and who it hits (null when none).
+    counter: state.counter ? { level: state.counter.level, source: state.counter.sourceIndex } : null,
+    outcome: state.outcome,
+    player: { hp: state.player.hp, row: state.player.row, col: state.player.col, dead: state.player.dead },
+    // Pending enemy attacks; landsIn = ms until it lands.
+    attacks: state.attacks.map(a => ({ row: a.row, col: a.col, landsIn: Math.round(a.landsAt - simTime) })),
+    // ms until each living enemy's next attack (null before combat starts / when dead).
+    enemyAttackIn: state.enemies.map(e => e.dead || e.nextAttackAt === null ? null : Math.round(e.nextAttackAt - simTime)),
+    // In-flight multi-hit effects; nextIn = ms until the next hit lands.
+    effects: state.effects.map(fx => ({
+      target: fx.random ? 'random' : fx.targetIndex,
+      damage: fx.damage,
+      hitsLeft: fx.hitsLeft,
+      nextIn: Math.round(fx.nextHitAt - simTime),
+    })),
     abilities: state.abilities.map(a => ({
       key: a.key,
       cd: Math.round(a.cdRemaining),
@@ -43,9 +66,14 @@ function devSnapshot() {
 
 window.DEV = {
   // Fire an ability by key (respects GCD / internal CD / buffering, same as a keypress).
-  press(key) { useAbility(key); render(); return devSnapshot(); },
+  // (The counter key fires the Counterattack, same as the real keypress.)
+  press(key) { if (key === COUNTER_KEY) useCounter(); else useAbility(key); render(); return devSnapshot(); },
   // Target an enemy by index (same as clicking it — dead enemies can't be targeted).
   target(i) { if (!state.enemies[i].dead) setTarget(i); render(); return devSnapshot(); },
+  // Move the player one square: 'up' | 'down' | 'left' | 'right'.
+  move(dir) { movePlayer(dir); render(); return devSnapshot(); },
+  // Move the player one square: 'up' | 'down' | 'left' | 'right'.
+  move(dir) { movePlayer(dir); render(); return devSnapshot(); },
   untarget() { setTarget(null); render(); return devSnapshot(); },
   // Tab-cycle to the next living enemy.
   cycle() { cycleTarget(); render(); return devSnapshot(); },
@@ -59,6 +87,8 @@ window.DEV = {
   toggle() { paused = !paused; if (!paused) lastFrame = null; render(); return devSnapshot(); },
   isPaused() { return paused; },
   reset() { reset(); render(); return devSnapshot(); },
+  // Jump to fight n (1-based), fresh.
+  fight(n) { startFight(n - 1); render(); return devSnapshot(); },
   snapshot() { return devSnapshot(); },
 };
 
@@ -117,10 +147,14 @@ function updateDevPanel() {
 
   const s = devSnapshot();
   const lines = [
-    `simTime ${s.simTime}ms    ${s.paused ? '[STEP]' : '[LIVE]'}`,
+    `fight ${s.fight}/${FIGHTS.length}   simTime ${s.simTime}ms    ${s.paused ? '[STEP]' : '[LIVE]'}`,
     `gcd ${s.gcd}   dmg ${s.totalDamage}${s.over ? '   OVER' : ''}`,
     `hp ${s.enemies.map(e => e.dead ? 'X' : e.hp).join('/')}   tgt ${s.target ?? '—'}`,
+    `cast: ${s.enemies.map(e => e.channelLeft !== null ? `heal ${e.channelLeft}` : e.stunLeft !== null ? `stun ${e.stunLeft}` : '—').join(' / ')}`,
     `buffer: ${s.buffer ?? '—'}`,
+    `player hp ${s.player.hp} @ r${s.player.row}c${s.player.col}${s.outcome ? '   ' + s.outcome.toUpperCase() : ''}`,
+    `atk in: ${s.enemyAttackIn.map(t => t ?? '—').join('/')}   pending: ${s.attacks.length ? s.attacks.map(a => `r${a.row}c${a.col} ${a.landsIn}`).join(', ') : '—'}`,
+    `fx: ${s.effects.length ? s.effects.map(f => `${f.damage}→#${f.target} ×${f.hitsLeft} in ${f.nextIn}`).join(', ') : '—'}`,
     ...s.abilities.map(a => `  ${a.key.toUpperCase()}   cd ${String(a.cd).padStart(5)}   eff ${String(a.effective).padStart(5)}${a.maxCharges > 1 ? `   ch ${a.charges}/${a.maxCharges}` : ''}`),
   ];
   devPanelRefs.readout.textContent = lines.join('\n');

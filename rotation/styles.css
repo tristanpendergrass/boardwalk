@@ -12,6 +12,8 @@ body {
   justify-content: center;
   min-height: 100vh;
   user-select: none;
+  touch-action: manipulation; /* no double-tap zoom on touch screens */
+  overflow-x: clip;           /* big hit marks must not widen the page */
 }
 
 #game {
@@ -32,7 +34,7 @@ body {
   font-variant-numeric: tabular-nums;
 }
 #stats .stat span { color: #ffd166; font-weight: bold; }
-#reset-btn {
+#reset-btn, #win-btn, #boss-btn {
   background: #333842;
   color: #e6e6e6;
   border: 1px solid #4a505c;
@@ -40,16 +42,23 @@ body {
   padding: 4px 10px;
   cursor: pointer;
 }
-#reset-btn:hover { background: #3f4550; }
+#reset-btn:hover, #win-btn:hover, #boss-btn:hover { background: #3f4550; }
 
 /* ---- Battlefield: player left, enemy row right ---- */
 #battlefield {
   width: 100%;
   min-height: 200px;
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   justify-content: space-between;
   padding: 0 12px;
+}
+#combat-column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  padding-top: 40px;
 }
 
 /* ---- Enemies ---- */
@@ -68,10 +77,80 @@ body {
 .enemy .enemy-figure {
   width: 70px;
   height: 100px;
-  background: #b5453c;
-  border: 3px solid #7a2c26;
+  background: #8a4bb5 url(orc.svg) center / cover no-repeat;
+  border: 3px solid #5a2c7a;
   border-radius: 10px;
 }
+.enemy.berserker .enemy-figure {
+  background-color: #c4542e;
+  background-image: url(berserker.svg);
+  border-color: #6a1a0e;
+}
+.enemy.shaman .enemy-figure {
+  background-color: #2f8a8a;
+  background-image: url(shaman.svg);
+  border-color: #1d5a5a;
+}
+/* Boss: bigger portrait and wider bars */
+.enemy.boss .enemy-figure {
+  width: 100px;
+  height: 140px;
+  background-color: #8a2a22;
+  background-image: url(boss.svg);
+  border-color: #4a120e;
+}
+.enemy.boss .enemy-health-bar,
+.enemy.boss .enemy-cast-bar { width: 150px; }
+/* Channeling Group Heal: pulsing green glow */
+.enemy.channeling .enemy-figure { animation: channel-glow 0.8s ease-in-out infinite alternate; }
+@keyframes channel-glow {
+  from { box-shadow: 0 0 6px 1px #5dffb4; }
+  to   { box-shadow: 0 0 18px 5px #5dffb4; }
+}
+/* Stunned: desaturated and dimmed */
+.enemy.stunned .enemy-figure { filter: saturate(0.3) brightness(0.75); }
+/* Heal landed: brief green flash on the health bar */
+.enemy.healed .enemy-health-bar { animation: heal-flash 0.6s ease-out; }
+@keyframes heal-flash {
+  from { box-shadow: 0 0 0 2px #5dffb4, 0 0 14px #5dffb4; }
+  to   { box-shadow: none; }
+}
+
+/* Cast bar above the health bar: Group Heal channel progress, "Interrupted!",
+   or the stun countdown. Invisible but still taking space when idle. */
+.enemy .enemy-cast-bar {
+  position: relative;
+  width: 110px;
+  height: 16px;
+  background: #15181d;
+  border: 2px solid #000;
+  border-radius: 4px;
+  overflow: hidden;
+  visibility: hidden;
+}
+.enemy .enemy-cast-bar.channeling,
+.enemy .enemy-cast-bar.interrupted,
+.enemy .enemy-cast-bar.stunned,
+.enemy .enemy-cast-bar.special { visibility: visible; }
+.enemy .enemy-cast-fill { height: 100%; width: 0; }
+.enemy-cast-bar.channeling .enemy-cast-fill { background: linear-gradient(#5dffb4, #1fae74); }
+.enemy-cast-bar.interrupted .enemy-cast-fill { background: linear-gradient(#ff6a6a, #b52a2a); }
+.enemy-cast-bar.stunned .enemy-cast-fill { background: linear-gradient(#ffe08a, #c99a1e); }
+.enemy-cast-bar.special .enemy-cast-fill { background: linear-gradient(#ff7a4a, #b5321a); }
+.enemy .enemy-cast-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: bold;
+  color: #fff;
+  text-shadow: 0 1px 2px #000, 0 0 3px #000;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 /* Targeted: yellow glow on the figure (same accent as buffered abilities) */
 .enemy.targeted .enemy-figure {
   border-color: #ffd166;
@@ -79,7 +158,7 @@ body {
 }
 .enemy.hit .enemy-figure { animation: shake 0.18s ease; }
 .enemy.dead { cursor: default; }
-.enemy.dead .enemy-figure { background: #555; border-color: #333; opacity: 0.4; }
+.enemy.dead .enemy-figure { filter: grayscale(1) brightness(0.6); border-color: #333; opacity: 0.4; }
 
 @keyframes shake {
   0%   { transform: translate(0, 0); }
@@ -123,16 +202,153 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 10px;
 }
 #player-figure {
   width: 70px;
   height: 100px;
-  background: #4a82c4;
+  background: #4a82c4 url(knight.svg) center / cover no-repeat;
   border: 3px solid #2e588a;
   border-radius: 10px;
 }
-#player-label { font-size: 12px; color: #999; }
+#player-figure.hit { animation: shake 0.18s ease, player-hurt 0.35s ease; }
+#player-figure.dead { filter: grayscale(1) brightness(0.6); opacity: 0.5; }
+@keyframes player-hurt {
+  from { box-shadow: 0 0 0 3px #ff4040, 0 0 18px #ff4040; }
+  to   { box-shadow: none; }
+}
+
+/* Position grid: the player figure sits in one cell; pending enemy attacks show
+   a target indicator in theirs. */
+#grid {
+  display: grid;
+  grid-template-columns: repeat(3, 80px);
+  grid-template-rows: repeat(3, 108px);
+  border: 2px solid #3a3f48;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #22252b;
+  border: 1px solid #30343c;
+}
+.cell.impact { animation: impact-flash 0.3s ease-out; }
+@keyframes impact-flash {
+  from { background: #c43a3a; }
+  to   { background: #22252b; }
+}
+
+/* Target indicator: a red crosshair over the square, with an outer ring that
+   closes in and a tint that deepens as the attack's windup runs out
+   (--remaining goes 1 → 0, set each frame by render()). */
+.target-indicator {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 2;
+  background: rgba(220, 50, 50, calc(0.45 - var(--remaining, 1) * 0.35));
+}
+.target-indicator.active { display: flex; }
+.target-indicator::before {
+  /* crosshair: circle + cross lines */
+  content: '';
+  width: 40px;
+  height: 40px;
+  border: 3px solid #ff4a4a;
+  border-radius: 50%;
+  background:
+    linear-gradient(#ff4a4a, #ff4a4a) center / 3px 100% no-repeat,
+    linear-gradient(#ff4a4a, #ff4a4a) center / 100% 3px no-repeat;
+  filter: drop-shadow(0 0 3px #000);
+}
+.target-ring {
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  border: 2px solid #ffb0b0;
+  border-radius: 50%;
+  transform: scale(calc(1 + var(--remaining, 1) * 1.4));
+  opacity: calc(1 - var(--remaining, 1) * 0.6);
+}
+
+#player-health-bar {
+  position: relative;
+  width: 160px;
+  height: 18px;
+  background: #3a2020;
+  border: 2px solid #000;
+  border-radius: 4px;
+  overflow: hidden;
+}
+#player-health-fill {
+  height: 100%;
+  background: linear-gradient(#5fc55f, #3a9a3a);
+  transition: width 0.12s linear;
+}
+#player-health-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: bold;
+  text-shadow: 0 1px 2px #000;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Movement d-pad: inverted-T layout */
+#move-pad {
+  display: grid;
+  grid-template-columns: repeat(3, 76px);
+  grid-template-rows: repeat(2, 76px);
+  gap: 6px;
+}
+.move-btn {
+  background: #2c313a;
+  color: #e6e6e6;
+  border: 2px solid #454c58;
+  border-radius: 10px;
+  font-size: 32px;
+  cursor: pointer;
+  touch-action: manipulation; /* no double-tap zoom when mashing on touch screens */
+}
+.move-btn:hover { border-color: #6a727f; }
+.move-btn:active { transform: scale(0.94); }
+.move-btn[data-dir="up"]    { grid-column: 2; grid-row: 1; }
+.move-btn[data-dir="left"]  { grid-column: 1; grid-row: 2; }
+.move-btn[data-dir="down"]  { grid-column: 2; grid-row: 2; }
+.move-btn[data-dir="right"] { grid-column: 3; grid-row: 2; }
+
+#outcome {
+  font-size: 22px;
+  font-weight: bold;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+#outcome-btn {
+  background: #333842;
+  color: #e6e6e6;
+  border: 2px solid #ffd166;
+  border-radius: 8px;
+  padding: 10px 18px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+}
+#outcome-btn:hover { background: #3f4550; }
+#outcome-btn[hidden], #boss-btn[hidden] { display: none; }
+#outcome.victory { color: #5fc55f; }
+#outcome.defeat { color: #ff5c5c; }
 
 /* ---- Hotbar: a column of rows ---- */
 #hotbar {
@@ -324,4 +540,223 @@ body {
   line-height: 1.4;
   color: #b9c4d0;
   white-space: pre;
+}
+
+/* ---- Counterattack slot ----
+   Looks like an empty slot until a perfect dodge makes it available; then it
+   lights up and pulses in its level color — yellow (1) → orange (2) → red (3)
+   — with one filled pip per level. --counter / --counter-bg carry the color. */
+.ability.counter {
+  background: none;
+  border: 2px dashed #33383f;
+  cursor: default;
+}
+.ability.counter > * { visibility: hidden; }
+.ability.counter.level-1 { --counter: #ffd166; --counter-bg: #3a3214; }
+.ability.counter.level-2 { --counter: #ffa53a; --counter-bg: #3a2a14; }
+.ability.counter.level-3 { --counter: #ff4a3a; --counter-bg: #3e1612; }
+.ability.counter.available {
+  background: var(--counter-bg);
+  border: 2px solid var(--counter);
+  cursor: pointer;
+  animation: counter-pulse 0.4s ease-in-out infinite alternate;
+}
+.ability.counter.level-3 { animation-duration: 0.25s; }  /* maxed: pulses faster */
+.ability.counter.available > * { visibility: visible; }
+.ability.counter .name { color: var(--counter); }
+.ability.counter .dmg { color: #fff; }
+.ability.counter .charges .dot { border-color: var(--counter); }
+.ability.counter .charges .dot.filled { background: var(--counter); }
+@keyframes counter-pulse {
+  from { box-shadow: 0 0 0 1px var(--counter), 0 0 6px var(--counter); }
+  to   { box-shadow: 0 0 0 2px var(--counter), 0 0 18px var(--counter); }
+}
+
+/* ---- Hit marks (spawned by spawnHitFx, removed on animationend) ---- */
+.enemy .enemy-figure-wrap { position: relative; }
+.enemy .fx-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+/* Slash: a streak through the portrait's center that draws in fast along its
+   length, then fades. --fx-angle / --fx-color / --fx-thickness / --fx-length
+   are set per mark (defaults = a plain white single-target slash). */
+.fx-slash {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--fx-length, 120%);
+  height: var(--fx-thickness, 4px);
+  border-radius: 50%;
+  background: linear-gradient(90deg, transparent, var(--fx-color, #fff) 30%, #fff 50%, var(--fx-color, #fff) 70%, transparent);
+  box-shadow: 0 0 8px var(--fx-color, #cfe8ff), 0 0 2px #fff;
+  transform: translate(-50%, -50%) rotate(var(--fx-angle, -35deg)) scale(var(--fx-scale, 1)) scaleX(0);
+  animation: fx-slash 0.28s ease-out forwards;
+}
+.fx-slash.late { animation-delay: 0.07s; }  /* second stroke of the counter's X */
+@keyframes fx-slash {
+  0%   { transform: translate(-50%, -50%) rotate(var(--fx-angle, -35deg)) scale(var(--fx-scale, 1)) scaleX(0);   opacity: 1; }
+  35%  { transform: translate(-50%, -50%) rotate(var(--fx-angle, -35deg)) scale(var(--fx-scale, 1)) scaleX(1);   opacity: 1; }
+  100% { transform: translate(-50%, -50%) rotate(var(--fx-angle, -35deg)) scale(var(--fx-scale, 1)) scaleX(1.05) scaleY(0.4); opacity: 0; }
+}
+/* Shockwave: a ring expanding out from the portrait's center. */
+.fx-shock {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 3px solid #bfe3ff;
+  box-shadow: 0 0 10px #8fd0ff, inset 0 0 8px #8fd0ff;
+  transform: translate(-50%, -50%) scale(var(--fx-scale, 1)) scale(0.3);
+  animation: fx-shock 0.45s ease-out forwards;
+}
+@keyframes fx-shock {
+  0%   { transform: translate(-50%, -50%) scale(var(--fx-scale, 1)) scale(0.3); opacity: 1; border-width: 4px; }
+  100% { transform: translate(-50%, -50%) scale(var(--fx-scale, 1)) scale(2.4); opacity: 0; border-width: 1px; }
+}
+
+/* ---- Ground Slam ---- */
+/* Heavy target (Ground Slam windup): orange, thicker crosshair and ring. */
+.target-indicator.heavy {
+  background: rgba(255, 120, 30, calc(0.55 - var(--remaining, 1) * 0.35));
+}
+.target-indicator.heavy::before {
+  width: 54px;
+  height: 54px;
+  border-width: 5px;
+  border-color: #ff8a2a;
+  background:
+    linear-gradient(#ff8a2a, #ff8a2a) center / 5px 100% no-repeat,
+    linear-gradient(#ff8a2a, #ff8a2a) center / 100% 5px no-repeat;
+}
+.target-indicator.heavy .target-ring {
+  width: 54px;
+  height: 54px;
+  border: 3px solid #ffc890;
+}
+/* Crater: the square smashed through — a jagged hole with cracks and shards,
+   drawn in crater.svg over the square's normal gray. */
+.cell.crater {
+  background: url(crater.svg) center / 100% 100% no-repeat, #22252b;
+  cursor: not-allowed;
+}
+
+/* ---- Enraged (boss below 50% HP): pulsing red glow, red label ---- */
+.enemy.enraged .enemy-figure { animation: enrage-glow 0.7s ease-in-out infinite alternate; }
+.enemy.enraged.hit .enemy-figure { animation: shake 0.18s ease; }
+.enemy.enraged .enemy-label { color: #ff5c4a; font-weight: bold; }
+@keyframes enrage-glow {
+  from { box-shadow: 0 0 6px 1px #ff3a2a; }
+  to   { box-shadow: 0 0 20px 6px #ff3a2a; }
+}
+
+/* ---- Per-fight tutorial tip ---- */
+#tutorial {
+  background: #2a2f1e;
+  border: 1px solid #6b7a3a;
+  border-radius: 6px;
+  padding: 8px 14px;
+  font-size: 15px;
+  color: #e8f0c8;
+}
+#tutorial::before { content: 'Tip: '; font-weight: bold; color: #c8e06a; }
+#tutorial[hidden] { display: none; }
+
+/* ---- Tutorial arrow: bounces above the enemy a tutorial says to click ---- */
+.tutorial-arrow {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  margin-bottom: 4px;
+  transform: translateX(-50%);
+  font-size: 26px;
+  line-height: 1;
+  color: #c8e06a;
+  text-shadow: 0 0 6px #000, 0 0 10px #6b7a3a;
+  pointer-events: none;
+  animation: tutorial-bounce 0.6s ease-in-out infinite alternate;
+  z-index: 4;
+}
+.tutorial-arrow[hidden] { display: none; }
+@keyframes tutorial-bounce {
+  from { transform: translate(-50%, -6px); }
+  to   { transform: translate(-50%, 2px); }
+}
+
+/* ---- Crowded enemy row (4+ enemies, i.e. reinforcements) ----
+   Wraps onto multiple lines with smaller portraits and bars, and drops dead
+   enemies' cards so the living ones have room (up to ~10 on the boss fight). */
+#enemies.crowded {
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 10px 8px;
+  max-width: 420px;
+}
+#enemies.crowded .enemy { gap: 4px; }
+#enemies.crowded .enemy.dead:not(.final-kill) { display: none; }
+#enemies.crowded .enemy .enemy-figure { width: 56px; height: 80px; }
+#enemies.crowded .enemy.boss .enemy-figure { width: 84px; height: 118px; }
+#enemies.crowded .enemy .enemy-health-bar,
+#enemies.crowded .enemy .enemy-cast-bar { width: 76px; height: 15px; }
+#enemies.crowded .enemy.boss .enemy-health-bar,
+#enemies.crowded .enemy.boss .enemy-cast-bar { width: 110px; }
+#enemies.crowded .enemy .enemy-health-text { font-size: 10px; }
+#enemies.crowded .enemy .enemy-cast-text { font-size: 9px; }
+#enemies.crowded .enemy .enemy-label { font-size: 11px; }
+
+/* ---- Reinforcements arriving: drop in and fade up ---- */
+.enemy.spawned { animation: enemy-spawn 0.45s ease-out; }
+@keyframes enemy-spawn {
+  from { opacity: 0; transform: translateY(-24px) scale(0.85); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ---- Knight movement animation (see movePlayerFigure) ---- */
+/* Above neighbouring cells while sliding across them (target crosshairs, at
+   z-index 2, still draw over the knight). */
+#player-figure { position: relative; z-index: 1; will-change: transform, filter; }
+#grid { position: relative; }
+/* Afterimage left on the square the knight just moved off. */
+.player-ghost {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  border-radius: 10px;
+  background: #4a82c4 url(knight.svg) center / cover no-repeat;
+}
+
+/* ---- Block: shield bubble while up, flash when it absorbs a hit ---- */
+#player-figure.shielded {
+  box-shadow: 0 0 0 3px #7fd0ff, 0 0 14px 4px #7fd0ff, inset 0 0 12px #7fd0ff;
+  border-color: #bfe8ff;
+}
+#player-figure.block-flash { animation: block-flash 0.4s ease-out; }
+@keyframes block-flash {
+  0%   { box-shadow: 0 0 0 5px #ffffff, 0 0 28px 12px #7fd0ff; filter: brightness(1.6); }
+  100% { box-shadow: none; filter: none; }
+}
+
+/* ---- Locked abilities (before their unlockFight): look like an empty slot ---- */
+.ability.locked {
+  background: none;
+  border: 2px dashed #33383f;
+  box-shadow: none;
+  cursor: default;
+  pointer-events: none;
+}
+.ability.locked > * { visibility: hidden; }
+
+/* ---- Tutorial highlight on a hotbar button: pulsing green ring until used ---- */
+.ability.tutorial-highlight {
+  border-color: #c8e06a;
+  animation: tutorial-pulse 0.7s ease-in-out infinite alternate;
+}
+@keyframes tutorial-pulse {
+  from { box-shadow: 0 0 0 2px #c8e06a, 0 0 6px #c8e06a; }
+  to   { box-shadow: 0 0 0 4px #c8e06a, 0 0 20px #c8e06a; }
 }

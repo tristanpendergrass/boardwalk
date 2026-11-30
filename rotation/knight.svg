@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 70 100">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5b93d4"/>
+      <stop offset="1" stop-color="#1c3558"/>
+    </linearGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7d8996"/>
+      <stop offset="0.35" stop-color="#f4f7fa"/>
+      <stop offset="0.6" stop-color="#c9d1da"/>
+      <stop offset="1" stop-color="#6c7784"/>
+    </linearGradient>
+    <linearGradient id="plate" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e9eef3"/>
+      <stop offset="1" stop-color="#7a8693"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.35" r="0.6">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="70" height="100" fill="url(#bg)"/>
+  <rect width="70" height="100" fill="url(#glow)"/>
+
+  <!-- Plume -->
+  <path d="M35 14 C40 2 56 2 62 14 C54 9 46 12 42 22 Z" fill="#c8303a"/>
+  <path d="M38 16 C44 8 54 8 58 13 C51 11 46 14 43 21 Z" fill="#e85560"/>
+
+  <!-- Torso / breastplate -->
+  <path d="M8 100 L10 80 Q35 68 60 80 L62 100 Z" fill="url(#plate)" stroke="#4d5763" stroke-width="1"/>
+  <path d="M35 72 L35 100" stroke="#5d6874" stroke-width="1.2"/>
+  <!-- Tabard cross -->
+  <path d="M30 82 h10 v18 h-10 z" fill="#c8303a" opacity="0.9"/>
+  <!-- Pauldrons -->
+  <ellipse cx="12" cy="80" rx="11" ry="8" fill="url(#steel)" stroke="#4d5763" stroke-width="1"/>
+  <ellipse cx="58" cy="80" rx="11" ry="8" fill="url(#steel)" stroke="#4d5763" stroke-width="1"/>
+  <path d="M3 82 Q12 76 21 82" fill="none" stroke="#4d5763" stroke-width="0.8"/>
+  <path d="M49 82 Q58 76 67 82" fill="none" stroke="#4d5763" stroke-width="0.8"/>
+
+  <!-- Gorget -->
+  <path d="M23 62 L47 62 L50 74 Q35 79 20 74 Z" fill="url(#steel)" stroke="#4d5763" stroke-width="1"/>
+  <path d="M22 69 Q35 73 48 69" fill="none" stroke="#4d5763" stroke-width="0.8"/>
+
+  <!-- Great helm -->
+  <path d="M19 34 Q19 14 35 14 Q51 14 51 34 L51 58 Q35 67 19 58 Z" fill="url(#steel)" stroke="#3f4852" stroke-width="1.2"/>
+  <!-- Center ridge -->
+  <path d="M35 14 L35 64" stroke="#8a96a3" stroke-width="1.4"/>
+  <!-- Visor slit -->
+  <path d="M21 36 Q35 33 49 36 L49 40 Q35 37.5 21 40 Z" fill="#11161c"/>
+  <!-- Breathing holes -->
+  <g fill="#11161c">
+    <circle cx="41" cy="47" r="1"/><circle cx="44" cy="47" r="1"/>
+    <circle cx="41" cy="51" r="1"/><circle cx="44" cy="51" r="1"/>
+    <circle cx="41" cy="55" r="1"/>
+  </g>
+  <!-- Rivets along brow band -->
+  <g fill="#5d6874">
+    <circle cx="23" cy="30" r="0.9"/><circle cx="29" cy="28.5" r="0.9"/>
+    <circle cx="41" cy="28.5" r="0.9"/><circle cx="47" cy="30" r="0.9"/>
+  </g>
+  <!-- Shine -->
+  <path d="M25 20 Q27 16 31 16 L28 56 Q24 54 24 50 Z" fill="#fff" opacity="0.45"/>
+</svg>

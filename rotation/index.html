@@ -11,25 +11,45 @@
 
     <!-- Combat stats -->
     <div id="stats">
+      <div class="stat">Fight <span id="stat-fight">1 / 5</span></div>
       <div class="stat">Time: <span id="stat-time">0.0</span>s</div>
-      <div class="stat">Damage: <span id="stat-damage">0</span></div>
-      <div class="stat">DPS: <span id="stat-dps">0</span></div>
+      <button id="win-btn" title="Dev: set every enemy to 0 HP">Win round</button>
+      <button id="boss-btn" title="Dev: jump straight to the boss fight">Skip to boss</button>
       <button id="reset-btn">Reset</button>
     </div>
 
-    <!-- Battlefield: player on the left, enemy row on the right -->
+    <!-- Per-fight tutorial tip (hidden when the fight has none) -->
+    <div id="tutorial" hidden></div>
+
+    <!-- Battlefield: player grid + d-pad on the left, enemies + hotbar on the right -->
     <div id="battlefield">
       <div id="player">
+        <!-- 3x3 position grid; game.js builds the cells and moves #player-figure between them -->
+        <div id="grid"></div>
         <div id="player-figure"></div>
-        <div id="player-label">Player</div>
+        <div id="player-health-bar">
+          <div id="player-health-fill"></div>
+          <div id="player-health-text"></div>
+        </div>
+        <!-- Movement d-pad (also WASD / arrow keys) -->
+        <div id="move-pad">
+          <button class="move-btn" data-dir="up">&uarr;</button>
+          <button class="move-btn" data-dir="left">&larr;</button>
+          <button class="move-btn" data-dir="down">&darr;</button>
+          <button class="move-btn" data-dir="right">&rarr;</button>
+        </div>
       </div>
-      <div id="enemies"></div>
+      <!-- Right column: enemy row with the hotbar directly beneath it -->
+      <div id="combat-column">
+        <div id="enemies"></div>
+        <div id="hotbar"></div>
+        <div id="buff-display"></div>
+        <div id="outcome">
+          <span id="outcome-text"></span>
+          <button id="outcome-btn" hidden></button>
+        </div>
+      </div>
     </div>
-
-    <!-- Hotbar -->
-    <div id="hotbar"></div>
-
-    <div id="buff-display"></div>
   </div>
 
   <script src="game.js"></script>

@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 70 100">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9a5cc4"/>
+      <stop offset="1" stop-color="#3a1c52"/>
+    </linearGradient>
+    <radialGradient id="skin" cx="0.45" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="#8dbb55"/>
+      <stop offset="1" stop-color="#3f6a22"/>
+    </radialGradient>
+    <radialGradient id="eye" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff5a0"/>
+      <stop offset="1" stop-color="#ff5a1f"/>
+    </radialGradient>
+  </defs>
+  <rect width="70" height="100" fill="url(#bg)"/>
+
+  <!-- Body: leather armor -->
+  <path d="M4 100 L7 78 Q35 66 63 78 L66 100 Z" fill="#5a3a22" stroke="#2c1a0e" stroke-width="1"/>
+  <path d="M20 100 L24 76 M50 100 L46 76" stroke="#3d2614" stroke-width="1.2"/>
+  <!-- Strap -->
+  <path d="M14 76 L54 100" stroke="#2c1a0e" stroke-width="4"/>
+  <!-- Spiked pauldrons -->
+  <ellipse cx="11" cy="79" rx="10" ry="7" fill="#6e6a66" stroke="#2c2a28" stroke-width="1"/>
+  <ellipse cx="59" cy="79" rx="10" ry="7" fill="#6e6a66" stroke="#2c2a28" stroke-width="1"/>
+  <path d="M6 74 L4 64 L11 73 Z M14 73 L15 63 L19 74 Z" fill="#c9c4bd"/>
+  <path d="M64 74 L66 64 L59 73 Z M56 73 L55 63 L51 74 Z" fill="#c9c4bd"/>
+
+  <!-- Neck -->
+  <path d="M24 62 L46 62 L48 74 Q35 78 22 74 Z" fill="#4c7a2a"/>
+
+  <!-- Ears -->
+  <path d="M18 38 L4 30 L17 48 Z" fill="url(#skin)" stroke="#2b4a16" stroke-width="1"/>
+  <path d="M52 38 L66 30 L53 48 Z" fill="url(#skin)" stroke="#2b4a16" stroke-width="1"/>
+
+  <!-- Head -->
+  <path d="M17 34 Q17 16 35 16 Q53 16 53 34 L54 52 Q52 66 35 67 Q18 66 16 52 Z" fill="url(#skin)" stroke="#2b4a16" stroke-width="1.2"/>
+
+  <!-- Topknot -->
+  <path d="M30 18 Q35 6 40 18 Z" fill="#1d1612"/>
+  <path d="M33 9 Q35 0 42 4 Q37 6 37 11 Z" fill="#1d1612"/>
+
+  <!-- Heavy brow -->
+  <path d="M19 33 Q27 28 34 34 Q27 32 19 36 Z" fill="#2b4a16"/>
+  <path d="M51 33 Q43 28 36 34 Q43 32 51 36 Z" fill="#2b4a16"/>
+  <!-- Eyes -->
+  <ellipse cx="27" cy="37" rx="3.5" ry="2" fill="url(#eye)"/>
+  <ellipse cx="43" cy="37" rx="3.5" ry="2" fill="url(#eye)"/>
+  <circle cx="27" cy="37" r="0.9" fill="#200"/>
+  <circle cx="43" cy="37" r="0.9" fill="#200"/>
+
+  <!-- Nose -->
+  <path d="M32 40 L31 48 Q35 50 39 48 L38 40" fill="#4c7a2a"/>
+  <circle cx="33" cy="47.5" r="0.9" fill="#1f3610"/>
+  <circle cx="37" cy="47.5" r="0.9" fill="#1f3610"/>
+
+  <!-- Scar -->
+  <path d="M44 42 L49 50 M45 45 L47 44 M46.5 48 L48.5 47" stroke="#7a2e2e" stroke-width="0.9" fill="none"/>
+
+  <!-- Mouth & underbite -->
+  <path d="M23 55 Q35 52 47 55 Q35 60 23 55 Z" fill="#1a0c08"/>
+  <!-- Tusks -->
+  <path d="M25 57 L24 46 L29 56 Z" fill="#f2ead0" stroke="#8a7d5a" stroke-width="0.6"/>
+  <path d="M45 57 L46 46 L41 56 Z" fill="#f2ead0" stroke="#8a7d5a" stroke-width="0.6"/>
+  <!-- Small lower teeth -->
+  <path d="M31 57 L32 54.5 L33 57 Z M37 57 L38 54.5 L39 57 Z" fill="#e8dfc0"/>
+</svg>

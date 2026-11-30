@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 70 100">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a9a94"/>
+      <stop offset="1" stop-color="#0f3236"/>
+    </linearGradient>
+    <radialGradient id="skin" cx="0.45" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="#9cc26a"/>
+      <stop offset="1" stop-color="#4a7030"/>
+    </radialGradient>
+    <radialGradient id="eye" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#e6fff6"/>
+      <stop offset="1" stop-color="#3ee8b0"/>
+    </radialGradient>
+    <radialGradient id="orb" cx="0.4" cy="0.4" r="0.6">
+      <stop offset="0" stop-color="#eafff4"/>
+      <stop offset="0.5" stop-color="#5dffb4"/>
+      <stop offset="1" stop-color="#1a9a6a"/>
+    </radialGradient>
+    <radialGradient id="orbGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#7dffc4" stop-opacity="0.8"/>
+      <stop offset="1" stop-color="#7dffc4" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="70" height="100" fill="url(#bg)"/>
+
+  <!-- Staff (behind body) -->
+  <path d="M60 22 L58 100" stroke="#5a3a1e" stroke-width="3"/>
+  <circle cx="60" cy="16" r="13" fill="url(#orbGlow)"/>
+  <path d="M55 22 Q60 26 65 22 L63 18 Q60 20 57 18 Z" fill="#d8cfb4"/>
+  <circle cx="60" cy="15" r="5.5" fill="url(#orb)"/>
+
+  <!-- Robe -->
+  <path d="M5 100 L9 78 Q35 67 61 78 L64 100 Z" fill="#6b3a6e" stroke="#2e1530" stroke-width="1"/>
+  <path d="M35 72 L35 100" stroke="#2e1530" stroke-width="1"/>
+  <!-- Bone necklace -->
+  <path d="M20 76 Q35 86 50 76" fill="none" stroke="#3a2614" stroke-width="1"/>
+  <g fill="#ece2c4" stroke="#8a7d5a" stroke-width="0.4">
+    <path d="M23 78 L22 84 L25 79 Z"/><path d="M29 81 L29 88 L31 81.5 Z"/>
+    <path d="M35 82 L35 90 L37 82 Z"/><path d="M41 81.5 L41 88 L43 81 Z"/>
+    <path d="M47 79 L48 84 L49 78 Z"/>
+  </g>
+  <!-- Fur mantle -->
+  <path d="M6 82 Q10 72 22 72 L26 78 Q14 80 6 86 Z" fill="#8a7a62"/>
+  <path d="M64 82 Q60 72 48 72 L44 78 Q56 80 64 86 Z" fill="#8a7a62"/>
+
+  <!-- Neck -->
+  <path d="M25 62 L45 62 L47 73 Q35 77 23 73 Z" fill="#567f36"/>
+
+  <!-- Ears -->
+  <path d="M18 40 L5 33 L17 49 Z" fill="url(#skin)" stroke="#2f4a1c" stroke-width="1"/>
+  <path d="M52 40 L65 33 L53 49 Z" fill="url(#skin)" stroke="#2f4a1c" stroke-width="1"/>
+  <circle cx="9" cy="37" r="1.3" fill="none" stroke="#d6b94a" stroke-width="0.8"/>
+
+  <!-- Head -->
+  <path d="M18 36 Q18 20 35 20 Q52 20 52 36 L53 52 Q51 65 35 66 Q19 65 17 52 Z" fill="url(#skin)" stroke="#2f4a1c" stroke-width="1.2"/>
+
+  <!-- Feather & skull headdress -->
+  <path d="M22 26 L14 6 L25 22 Z" fill="#c8303a"/>
+  <path d="M28 22 L26 2 L32 20 Z" fill="#f0c040"/>
+  <path d="M42 22 L46 3 L39 20 Z" fill="#3a8ad8"/>
+  <path d="M48 26 L56 8 L46 22 Z" fill="#c8303a"/>
+  <path d="M20 30 Q35 18 50 30 L50 26 Q35 14 20 26 Z" fill="#5a3a1e"/>
+  <!-- Small skull at the brow -->
+  <path d="M29 22 Q29 14 35 14 Q41 14 41 22 L39 27 L31 27 Z" fill="#ece2c4" stroke="#8a7d5a" stroke-width="0.6"/>
+  <circle cx="32.5" cy="20.5" r="1.6" fill="#2a1e14"/>
+  <circle cx="37.5" cy="20.5" r="1.6" fill="#2a1e14"/>
+  <path d="M33 25 L33 27 M35 25 L35 27 M37 25 L37 27" stroke="#8a7d5a" stroke-width="0.5"/>
+
+  <!-- White face paint stripes -->
+  <path d="M21 41 L29 43 M21 45 L28 46" stroke="#f2f2f2" stroke-width="1.3" opacity="0.85"/>
+  <path d="M49 41 L41 43 M49 45 L42 46" stroke="#f2f2f2" stroke-width="1.3" opacity="0.85"/>
+
+  <!-- Brow & glowing eyes -->
+  <path d="M20 35 Q27 31 34 36 Q27 34 20 38 Z" fill="#2f4a1c"/>
+  <path d="M50 35 Q43 31 36 36 Q43 34 50 38 Z" fill="#2f4a1c"/>
+  <ellipse cx="27.5" cy="39" rx="3.2" ry="1.9" fill="url(#eye)"/>
+  <ellipse cx="42.5" cy="39" rx="3.2" ry="1.9" fill="url(#eye)"/>
+
+  <!-- Nose -->
+  <path d="M32 42 L31 49 Q35 51 39 49 L38 42" fill="#567f36"/>
+  <circle cx="33" cy="48.5" r="0.8" fill="#24380f"/>
+  <circle cx="37" cy="48.5" r="0.8" fill="#24380f"/>
+
+  <!-- Mouth & small tusks -->
+  <path d="M25 56 Q35 54 45 56 Q35 60 25 56 Z" fill="#1a0c08"/>
+  <path d="M27 57.5 L26.5 50 L30 57 Z" fill="#f2ead0" stroke="#8a7d5a" stroke-width="0.5"/>
+  <path d="M43 57.5 L43.5 50 L40 57 Z" fill="#f2ead0" stroke="#8a7d5a" stroke-width="0.5"/>
+  <!-- Braided beard -->
+  <path d="M33 62 L35 72 L37 62 Z" fill="#d8d0c0"/>
+  <circle cx="35" cy="68" r="1" fill="#d6b94a"/>
+</svg>
