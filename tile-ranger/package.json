@@ -1,0 +1,18 @@
+{
+  "name": "tile-ranger",
+  "displayName": "Tile Ranger",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite",
+    "extract-art": "node scripts/extract-art.mjs"
+  },
+  "dependencies": {
+    "perfect-freehand": "1.2.3",
+    "roughjs": "4.6.6"
+  },
+  "devDependencies": {
+    "vite": "^7.0.0"
+  }
+}
