@@ -30,10 +30,12 @@ function adjustRoughness(roughness, w, h, rounded) {
   return Math.min(roughness / (max < 10 ? 3 : 2), 2.5);
 }
 
-function roughOptions({ w, h, seed, stroke = INK, strokeWidth = 2, fill, fillStyle = "solid", roughness = 1, rounded }) {
+function roughOptions({ w, h, seed, stroke = INK, strokeWidth = 2, fill, fillStyle = "solid", roughness = 1, rounded, dashed }) {
   return {
     seed,
-    strokeWidth,
+    // Excalidraw's "dashed" stroke style: single pass, slightly heavier, 8px dashes.
+    ...(dashed && { strokeLineDash: [8, 8 + strokeWidth], disableMultiStroke: true }),
+    strokeWidth: dashed ? strokeWidth + 0.5 : strokeWidth,
     fillWeight: strokeWidth / 2,
     hachureGap: strokeWidth * 4,
     roughness: adjustRoughness(roughness, w, h, rounded),
@@ -45,12 +47,15 @@ function roughOptions({ w, h, seed, stroke = INK, strokeWidth = 2, fill, fillSty
 }
 
 function appendDrawable(svg, drawable) {
+  const { strokeLineDash: dash, stroke } = drawable.options;
   for (const p of generator.toPaths(drawable)) {
     const path = document.createElementNS(SVG_NS, "path");
     path.setAttribute("d", p.d);
     path.setAttribute("stroke", p.stroke);
     path.setAttribute("stroke-width", p.strokeWidth);
     path.setAttribute("fill", p.fill || "none");
+    // toPaths() drops the dash pattern; apply it to the outline (not fills).
+    if (dash && p.stroke === stroke && (!p.fill || p.fill === "none")) path.setAttribute("stroke-dasharray", dash.join(" "));
     svg.appendChild(path);
   }
 }
@@ -68,6 +73,26 @@ export function roundedRect(w, h, opts = {}) {
 export function ellipse(w, h, opts = {}) {
   const svg = svgEl(w, h);
   appendDrawable(svg, generator.ellipse(w / 2, h / 2, w, h, { ...roughOptions({ w, h, ...opts }), curveFitting: 1 }));
+  return svg;
+}
+
+// The player: a rough stick figure in a size×size box, facing us, right arm
+// (on our right) raised. STICK_HAND is where that hand is, as fractions of the
+// box, so a held item can be drawn there.
+export const STICK_HAND = { x: 0.71, y: 0.47 };
+export function stickFigure(size, { seed = 1 } = {}) {
+  const s = (v) => v * size;
+  const svg = svgEl(size, size);
+  const opts = (i) => roughOptions({ w: size, h: size, seed: seed + i, roughness: 0.8 });
+  appendDrawable(svg, generator.circle(s(0.5), s(0.25), s(0.2), { ...opts(0), curveFitting: 1 }));
+  const lines = [
+    [0.5, 0.35, 0.5, 0.64], // body
+    [0.5, 0.64, 0.38, 0.86], // legs
+    [0.5, 0.64, 0.62, 0.86],
+    [0.5, 0.42, 0.34, 0.57], // left arm, hanging
+    [0.5, 0.42, STICK_HAND.x, STICK_HAND.y], // right arm, holding
+  ];
+  lines.forEach(([x1, y1, x2, y2], i) => appendDrawable(svg, generator.line(s(x1), s(y1), s(x2), s(y2), opts(i + 1))));
   return svg;
 }
 
@@ -116,6 +141,26 @@ function artBounds(art) {
   return { minX, minY, w: maxX - minX, h: maxY - minY };
 }
 
+// Raster art cropped from the Procreate drawing (design/tileranger_1.procreate),
+// one PNG per piece in src/art/, named by file.
+const RASTER = Object.fromEntries(
+  Object.entries(import.meta.glob("./art/*.png", { eager: true, import: "default" })).map(([p, url]) => [
+    p.match(/([^/]+)\.png$/)[1],
+    url,
+  ]),
+);
+
+// Centred and scaled to fit width×height minus `pad`, keeping its proportions.
+function drawRaster(name, { width, height, pad }) {
+  const img = document.createElement("img");
+  img.src = RASTER[name];
+  img.alt = "";
+  img.draggable = false;
+  img.className = "sketch raster";
+  Object.assign(img.style, { width: `${width}px`, height: `${height}px`, padding: `${pad}px` });
+  return img;
+}
+
 /**
  * Draws a named piece of art from the design file.
  *
@@ -125,6 +170,7 @@ function artBounds(art) {
  *   minus `pad`. Stroke weight stays close to the drawing's regardless of scale.
  */
 export function drawArt(name, { width, height, mode = "native", pad = 0, color = INK } = {}) {
+  if (RASTER[name]) return drawRaster(name, { width, height, pad: mode === "native" ? Math.min(width, height) * 0.08 : pad });
   const art = ART[name];
   if (!art) throw new Error(`unknown art: ${name}`);
   width ??= art.width;

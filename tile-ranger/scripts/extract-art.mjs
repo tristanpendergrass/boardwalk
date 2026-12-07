@@ -24,9 +24,6 @@ const ART_SOURCES = {
   fern: "fIGw_O",
   fernWithBerries: "W6A9AG",
   gnarledTree: "Jav7pI",
-  knife: "2NPFjz",
-  knifeLarge: "p3XakJ",
-  pickaxe: "a9PF8t",
 };
 
 // rough-shape template name -> id (prefix) of the element whose seed it borrows

@@ -20,3 +20,15 @@ To add a new game: create a new kebab-case folder following the `omnom/` structu
 Both deploy scripts run the build through the Netlify CLI (`netlify deploy` builds by default), which injects environment variables configured in the Netlify UI into the local build. `VITE_GOOGLE_MAPS_API_KEY` holds the Google Maps API key (referrer-restricted browser key; the value is set in Netlify, never committed). Plain `npm run build` runs without the key, which is expected — games that need it only get it baked in via the deploy scripts.
 
 The folder is linked to the Netlify site via `.netlify/state.json`; the Netlify CLI is a devDependency, so no global install is needed.
+
+## Tile Ranger art (from Procreate)
+
+Tile Ranger's hand-drawn icons and scene art come from `tile-ranger/design/tileranger_1.procreate` (Tristan draws on iPad and sends the `.procreate` file, often zipped). `tile-ranger/scripts/extract-procreate.mjs` decodes it and writes one PNG per drawing to `tile-ranger/src/art/<name>.png`; `src/sketch.js` picks up every PNG there automatically, so `drawArt("<name>")` works as soon as the file exists. (The older tile art — fern, fern with berries, gnarled tree — is vector strokes from the Excalidraw file via `npm run extract-art`.)
+
+To update the art from a new Procreate file:
+
+1. Unzip it if needed and copy the `.procreate` over `tile-ranger/design/tileranger_1.procreate` (or pass its path as an argument).
+2. From `tile-ranger/`, run `npm run extract-procreate -- --sheet`. `--sheet` writes `design/procreate-canvas.png`, the whole canvas at 1/4 scale on white — view it to see where each drawing sits.
+3. For a new drawing, add an entry to `CROPS` in the script: a rough search box `[x0, y0, x1, y1]` in full-size canvas pixels (sheet coordinates × 4) and a max size (`ICON` for items, `SCENE` for tiles). Keep the box clear of the drawing's handwritten label. Moved drawings need their boxes updated the same way. Re-run; an "ink touches the search box edge" warning means the box clips the drawing or reaches into a label. A drawing that leans can take an optional third value, degrees to turn it anticlockwise (e.g. the pond, cave and house are straightened by 3–8°); judge it by the ground line or base, and give the box room for the turned drawing.
+4. Look at the output PNGs to check each crop, then delete `design/procreate-canvas.png` (it isn't committed).
+5. Wire new items/tiles into `ITEMS` / `TILES` in `src/main.js` by art name. A drawing that replaces an existing one keeps the same name, so nothing else changes.
