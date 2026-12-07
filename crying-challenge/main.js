@@ -180,9 +180,40 @@ answersEl.addEventListener("click", (e) => {
     current++;
     renderScore();
     scoreEl.classList.add("show");
+    slide(0, 1.5, "ease-in"); // this round's crib drops away...
   });
-  later(2600, () => (current < ROUNDS ? startRound() : showSummary()));
+  later(2000 + SLIDE_MS, () => {
+    if (current === ROUNDS) return showSummary();
+    startRound();
+    slide(-1.5, 0, "ease-out"); // ...and the next one drops in from above
+  });
 });
+
+// ---- Round transition: the stage slides down and fades, in a white void ----
+
+const SLIDE_MS = 350; // each half of the transition
+
+// Moves the stage from one offset to another, in multiples of its own height,
+// fading out when it ends off-centre and in when it ends centred.
+function slide(from, to, easing) {
+  stopSlide();
+  const h = game.offsetHeight;
+  // No scrollbar flicker while the stage is pushed past the bottom edge.
+  document.body.style.overflow = "hidden";
+  const anim = game.animate(
+    [
+      { transform: `translateY(${from * h}px)`, opacity: from ? 0 : 1 },
+      { transform: `translateY(${to * h}px)`, opacity: to ? 0 : 1 },
+    ],
+    { duration: SLIDE_MS, easing, fill: "forwards" },
+  );
+  anim.onfinish = () => (document.body.style.overflow = "");
+}
+
+function stopSlide() {
+  game.getAnimations().forEach((a) => a.cancel());
+  document.body.style.overflow = "";
+}
 
 // ---- Score ----
 
@@ -213,6 +244,7 @@ function startRound() {
 function newGame() {
   timers.forEach(clearTimeout);
   timers = [];
+  stopSlide();
   rounds = pickRounds();
   current = 0;
   summary.hidden = true;
@@ -226,6 +258,7 @@ function newGame() {
 function showSummary() {
   timers.forEach(clearTimeout);
   timers = [];
+  stopSlide();
   game.hidden = true;
   skipBtn.hidden = true;
   audio.pause();
