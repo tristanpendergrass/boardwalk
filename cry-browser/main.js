@@ -29,7 +29,8 @@ const label = (map, key) => map[key] ?? key;
 const date = (iso) => new Date(iso).toLocaleString();
 const category = (c) => c.category.replace("_", " ");
 const href = (c) => `#/clip/${c.id}`;
-const audio = (c) => `./audio/${c.id}.mp3`;
+const RAW = "https://raw.githubusercontent.com/gveres/donateacry-corpus/master/";
+const audio = (c) => RAW + c.cleanedPath;
 
 function listView() {
   document.title = "Cry Browser";
