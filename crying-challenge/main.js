@@ -81,17 +81,30 @@ function later(ms, fn) {
   timers.push(setTimeout(fn, ms));
 }
 
-function pickRounds() {
+// Clips the player has asked to swap out as unclear. Remembered in this
+// browser so they don't come up again.
+const SKIPPED_KEY = "crying-challenge:skipped";
+const skipped = new Set(JSON.parse(localStorage.getItem(SKIPPED_KEY) ?? "[]"));
+
+let used; // clips already played or passed over this game
+
+// A clip of a weighted-random type, not yet used this game and not one the
+// player skipped (unless every clip of that type has been skipped).
+function pickClip() {
   const total = TYPES.reduce((n, t) => n + t.weight, 0);
-  const used = new Set();
-  return Array.from({ length: ROUNDS }, () => {
-    let r = Math.random() * total;
-    const type = TYPES.find((t) => (r -= t.weight) < 0) ?? TYPES[0];
-    const pool = byType[type.key].filter((c) => !used.has(c));
-    const clip = pool[Math.floor(Math.random() * pool.length)];
-    used.add(clip);
-    return { clip, guess: null };
-  });
+  let r = Math.random() * total;
+  const type = TYPES.find((t) => (r -= t.weight) < 0) ?? TYPES[0];
+  const fresh = byType[type.key].filter((c) => !used.has(c));
+  const clear = fresh.filter((c) => !skipped.has(c.path));
+  const pool = clear.length ? clear : fresh;
+  const clip = pool[Math.floor(Math.random() * pool.length)];
+  used.add(clip);
+  return clip;
+}
+
+function pickRounds() {
+  used = new Set();
+  return Array.from({ length: ROUNDS }, () => ({ clip: pickClip(), guess: null }));
 }
 
 // ---- Baby ----
@@ -148,11 +161,12 @@ playBtn.addEventListener("click", () => {
 
 function buildAnswers() {
   answersEl.className = "";
-  answersEl.innerHTML = TYPES.map(
+  answersEl.innerHTML = `<div class="types">${TYPES.map(
     (t) => `<button type="button" class="answer" data-key="${t.key}" aria-label="${t.name}">
       <span class="kind">${t.icon}</span><span class="mark"></span><span class="label">${t.name}</span>
     </button>`,
-  ).join("");
+  ).join("")}</div>
+  <button type="button" class="reroll">Unclear sound or no baby sound. Give me a new one :)</button>`;
 }
 
 function revealAnswers() {
@@ -161,6 +175,7 @@ function revealAnswers() {
 }
 
 answersEl.addEventListener("click", (e) => {
+  if (e.target.closest(".reroll")) return reroll();
   const btn = e.target.closest(".answer");
   if (!btn || !revealed || answering) return;
   answering = true;
@@ -188,6 +203,25 @@ answersEl.addEventListener("click", (e) => {
     slide(-1.5, 0, "ease-out"); // ...and the next one drops in from above
   });
 });
+
+// Swap this round's clip for another without scoring it, using the same
+// slide as between rounds.
+function reroll() {
+  if (!revealed || answering) return;
+  answering = true;
+  audio.pause();
+  playBtn.disabled = true;
+  skipped.add(rounds[current].clip.path);
+  localStorage.setItem(SKIPPED_KEY, JSON.stringify([...skipped]));
+  rounds[current].clip = pickClip();
+
+  answersEl.classList.remove("show");
+  slide(0, 1.5, "ease-in");
+  later(SLIDE_MS, () => {
+    startRound();
+    slide(-1.5, 0, "ease-out");
+  });
+}
 
 // ---- Round transition: the stage slides down and fades, in a white void ----
 

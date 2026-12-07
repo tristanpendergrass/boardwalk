@@ -65,14 +65,33 @@ body {
 
 /* Answer buttons */
 #answers {
-  display: flex;
-  /* Wide enough that the labels under the buttons don't touch. */
-  gap: 40px;
+  position: relative;
   opacity: 0;
   pointer-events: none;
   transition: opacity .6s;
 }
 #answers.show { opacity: 1; pointer-events: auto; }
+/* Wide enough that the labels under the buttons don't touch. */
+#answers .types { display: flex; gap: 40px; }
+/* Hangs below the row (clear of the labels) so the row stays level with the baby. */
+.reroll {
+  position: absolute;
+  top: calc(100% + 40px);
+  left: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  color: #777;
+  text-decoration: underline;
+  cursor: pointer;
+  transition: opacity .4s;
+}
+.reroll:hover { color: #333; }
+#answers.answered .reroll { opacity: 0; pointer-events: none; }
 .answer {
   position: relative;
   display: grid;
