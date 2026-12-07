@@ -96,10 +96,12 @@ body {
   margin-top: 6px;
   white-space: nowrap;
   font-size: 14px;
-  opacity: 0;
+  opacity: .45;
   transition: opacity .2s;
   pointer-events: none;
 }
+/* Labels are wider than the buttons, so alternate them above and below. */
+.answer:nth-child(odd) .label { top: auto; bottom: 100%; margin: 0 0 6px; }
 .answer:hover .label, .answer:focus-visible .label { opacity: 1; }
 #answers.answered .answer { pointer-events: none; cursor: default; }
 #answers.answered .answer:not(.chosen) { opacity: 0; }
