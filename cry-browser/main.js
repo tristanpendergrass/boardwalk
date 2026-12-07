@@ -27,6 +27,7 @@ const byId = new Map(clips.map((c, i) => [c.id, { ...c, n: i + 1 }]));
 const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
 const label = (map, key) => map[key] ?? key;
 const date = (iso) => new Date(iso).toLocaleString();
+const category = (c) => c.category.replace("_", " ");
 const href = (c) => `#/clip/${c.id}`;
 const audio = (c) => `./audio/${c.id}.mp3`;
 
@@ -39,18 +40,18 @@ function listView() {
         <td>${esc(date(c.recordedAt))}</td>
         <td>${esc(label(GENDER, c.gender))}</td>
         <td>${esc(label(AGE, c.age))}</td>
+        <td>${esc(category(c))}</td>
         <td>${esc(label(REASON, c.reason))}</td>
         <td>${c.duration}s</td>
         <td>${c.platform === "ios" ? "iOS" : "Android"}</td>
-        <td>${c.cleaned ? "Yes" : ""}</td>
       </tr>`,
     )
     .join("");
   app.innerHTML = `
     <h1>Cry Browser</h1>
-    <p>${byId.size} recordings, oldest first.</p>
+    <p>${byId.size} recordings from the corpus's cleaned set, oldest first.</p>
     <table border="1" cellpadding="4">
-      <thead><tr><th>Clip</th><th>Recorded</th><th>Baby</th><th>Age</th><th>Reason given</th><th>Length</th><th>App</th><th>In cleaned set</th></tr></thead>
+      <thead><tr><th>Clip</th><th>Recorded</th><th>Baby</th><th>Age</th><th>Category</th><th>Reason given</th><th>Length</th><th>App</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>`;
 }
@@ -65,6 +66,7 @@ function clipView(c) {
     <p>${prev ? `<a href="${href(prev)}">← Previous</a>` : ""} ${next ? `<a href="${href(next)}">Next →</a>` : ""}</p>
     <audio controls autoplay src="${audio(c)}"></audio>
     <table border="1" cellpadding="4">
+      <tr><th>Category</th><td><a href="${REPO + c.cleanedPath}">${esc(category(c))}</a></td></tr>
       <tr><th>Reason given</th><td>${esc(label(REASON, c.reason))}</td></tr>
       <tr><th>Baby</th><td>${esc(label(GENDER, c.gender))}</td></tr>
       <tr><th>Age</th><td>${esc(label(AGE, c.age))}</td></tr>
@@ -72,18 +74,13 @@ function clipView(c) {
       <tr><th>Length</th><td>${c.duration} seconds</td></tr>
       <tr><th>App</th><td>${c.platform === "ios" ? "iOS" : "Android"}, version ${esc(c.appVersion)}</td></tr>
       <tr><th>App install ID</th><td><code>${esc(c.appInstance)}</code></td></tr>
-      <tr><th>In cleaned set</th><td>${
-        c.cleaned
-          ? `Yes, as <a href="${REPO + c.cleaned.path}">${esc(c.cleaned.category.replace("_", " "))}</a>`
-          : "No (dropped from the cleaned set, or never reviewed for it)"
-      }</td></tr>
       <tr><th>Original file</th><td><a href="${REPO + c.originalPath}">${esc(c.originalPath.split("/").pop())}</a></td></tr>
     </table>
     <h2>Other recordings from the same app install (${siblings.length})</h2>
     ${
       siblings.length
         ? `<ul>${siblings
-            .map((o) => `<li><a href="${href(o)}">#${o.n}</a> – ${esc(label(REASON, o.reason))}, ${esc(date(o.recordedAt))}</li>`)
+            .map((o) => `<li><a href="${href(o)}">#${o.n}</a> – ${esc(category(o))}, ${esc(date(o.recordedAt))}</li>`)
             .join("")}</ul>`
         : "<p>None.</p>"
     }`;

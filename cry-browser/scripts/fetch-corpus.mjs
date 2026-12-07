@@ -1,4 +1,5 @@
-// Builds clips.json and audio/*.mp3 from the donateacry-corpus repo.
+// Builds clips.json and audio/*.mp3 from the donateacry-corpus repo, keeping
+// only the clips in its cleaned subset.
 //
 //   npm run fetch-corpus [-- <path to a checkout of gveres/donateacry-corpus>]
 //
@@ -45,6 +46,9 @@ const jobs = [];
 for (const [bucket, platform] of Object.entries(BUCKETS)) {
   for (const file of fs.readdirSync(path.join(src, bucket)).sort()) {
     const id = stem(file);
+    // Only keep clips that made it into the cleaned subset (real cries with a
+    // usable label); the rest of the raw uploads are left out entirely.
+    if (!cleaned[id]) continue;
     // <uuid (36 chars)>-<timestamp>-<app version>-<gender>-<age>-<reason>
     const [timestamp, appVersion, gender, age, reason] = id.slice(37).split("-");
     const ms = platform === "android" ? Number(timestamp) : Number(timestamp) * 1000;
@@ -58,7 +62,8 @@ for (const [bucket, platform] of Object.entries(BUCKETS)) {
       age,
       reason,
       originalPath: `${bucket}/${file}`,
-      cleaned: cleaned[id] ?? null,
+      category: cleaned[id].category,
+      cleanedPath: cleaned[id].path,
     });
   }
 }
@@ -85,4 +90,4 @@ await Promise.all(
 
 jobs.sort((a, b) => a.recordedAt.localeCompare(b.recordedAt));
 fs.writeFileSync(path.join(here, "clips.json"), JSON.stringify(jobs));
-console.log(`Wrote ${jobs.length} clips (${Object.keys(cleaned).length} in the cleaned subset).`);
+console.log(`Wrote ${jobs.length} clips.`);
