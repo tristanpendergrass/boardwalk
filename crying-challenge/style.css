@@ -66,7 +66,8 @@ body {
 /* Answer buttons */
 #answers {
   display: flex;
-  gap: 10px;
+  /* Wide enough that the labels under the buttons don't touch. */
+  gap: 40px;
   opacity: 0;
   pointer-events: none;
   transition: opacity .6s;
@@ -100,8 +101,6 @@ body {
   transition: opacity .2s;
   pointer-events: none;
 }
-/* Labels are wider than the buttons, so alternate them above and below. */
-.answer:nth-child(odd) .label { top: auto; bottom: 100%; margin: 0 0 6px; }
 .answer:hover .label, .answer:focus-visible .label { opacity: 1; }
 #answers.answered .answer { pointer-events: none; cursor: default; }
 #answers.answered .answer:not(.chosen) { opacity: 0; }
@@ -179,7 +178,7 @@ body {
   bottom: 16px;
 }
 
-@media (max-width: 1080px) {
+@media (max-width: 1220px) {
   #game { grid-template-columns: auto auto; justify-content: center; row-gap: 32px; }
   .right { grid-column: 1 / -1; justify-self: center; }
   #baby { width: 220px; }
