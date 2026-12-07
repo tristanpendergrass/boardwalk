@@ -88,16 +88,18 @@ const skipped = new Set(JSON.parse(localStorage.getItem(SKIPPED_KEY) ?? "[]"));
 
 let used; // clips already played or passed over this game
 
-// A clip of a weighted-random type, not yet used this game and not one the
-// player skipped (unless every clip of that type has been skipped).
+// A clip not yet used this game, of a weighted-random type. Clips the player
+// swapped out are left out, and a type with none left simply isn't picked.
+// Only if no other clip is left at all do swapped-out clips come back.
 function pickClip() {
-  const total = TYPES.reduce((n, t) => n + t.weight, 0);
-  let r = Math.random() * total;
-  const type = TYPES.find((t) => (r -= t.weight) < 0) ?? TYPES[0];
-  const fresh = byType[type.key].filter((c) => !used.has(c));
+  const fresh = clips.filter((c) => !used.has(c));
   const clear = fresh.filter((c) => !skipped.has(c.path));
   const pool = clear.length ? clear : fresh;
-  const clip = pool[Math.floor(Math.random() * pool.length)];
+  const types = TYPES.filter((t) => pool.some((c) => c.category === t.key));
+  let r = Math.random() * types.reduce((n, t) => n + t.weight, 0);
+  const type = types.find((t) => (r -= t.weight) < 0) ?? types.at(-1);
+  const options = pool.filter((c) => c.category === type.key);
+  const clip = options[Math.floor(Math.random() * options.length)];
   used.add(clip);
   return clip;
 }
